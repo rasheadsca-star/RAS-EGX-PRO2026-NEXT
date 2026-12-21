@@ -17,9 +17,9 @@
 
 ## ملاحظات التشغيل
 
-- تحذير: Candidate market data age reached 54834.7 minutes.
+- تحذير: Candidate market data age reached 56135 minutes.
 - تحذير: Data coverage is 95.09%, below preferred 98%.
 - تحذير: 17 scheduled legacy workflow(s) may cause independent updates.
 - تحذير: 39 workflows can deploy Pages.
 
-بصمة التقرير: `5c7256d16c10767eeae31ca7bbd4a7b0bbed141f7d33bb9f4e18f78f17fc19a1`
+بصمة التقرير: `2dfe9e86d0eaf6409ee5f95166ca814c5bbc31d50d98db7f521a86d67d099743`
