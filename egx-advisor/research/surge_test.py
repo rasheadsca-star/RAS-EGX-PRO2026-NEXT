@@ -1,7 +1,7 @@
 """Opens the test years for the variant frozen by surge_design.py."""
 from surge import *
 ch=json.load(open(WORK+'/surge_choice.json'));a,x,f=ch['variant'].split('-');sz=ch['size'];src=sys.argv[1] if len(sys.argv)>1 else 'R26'
-ye=2026;SG=dict(S1=s1,S2=s2,S3=s3);sg4,_,_=s4(ye);SG['S4']=sg4
+ye=2026;SG={a:s4(ye)[0] if a=='S4' else dict(S1=s1,S2=s2,S3=s3)[a]}
 if src!='R26':
     t=runx(SG[a],x,f=='F',2023,ye);t=t[(t.date<='2026-07-31')]
     print(src,ch['variant'],{k:round(float(v),4) for k,v in stat(t).items()});sys.exit()

@@ -49,3 +49,11 @@ If none passes, the finding is that this history does not support a surge strate
 - **Stuck shares:** if there is no possible sale in 15 sessions the loss is 20% and the money stays locked until 60 sessions after the exit decision.
 - **Chance of a losing year:** four test years cannot prove criterion 7; it is an estimate.
 - GPT's forecast before results: S2 strongest, no variant passes everything. Mine: the same on passing; S1 or S3 best.
+
+## Amendment A2 (after the first test results; the owner clarified the target)
+The owner's 10% loss against 40% or more profit is per trade, not for the portfolio, and there is no portfolio limit. So exit X3 is the main design. This was written after the test years had been opened, so it is weaker evidence than A1.
+- The main variant is the X3 variant that the original design-year rule ranks first: S3-X3-N. It is not re-chosen from test results.
+- Reported: how often 40% comes before -10%, how long it takes, and how much worse than 10% the real loss is. The same exit on every eligible stock-day shows what the entry adds.
+- Portfolio: 8 slots of 12.5% (all capital in use) and of 5%, against 22% a year.
+- Fixed sensitivities, which cannot pass or replace the main variant: (a) a 240-session limit in place of 60; (b) after +40%, hold with a 15% trailing stop; (c) resting orders at the stop and target prices, using the day's high and low, with the stop assumed first if both are touched.
+- Criteria 1 to 3 and 8 still decide. 4 to 7 are reported.
