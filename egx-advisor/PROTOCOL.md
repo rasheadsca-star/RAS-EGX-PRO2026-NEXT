@@ -36,3 +36,16 @@ while drawdown > 10%, at half size until it is below 5%. Cash earns 0 (conservat
 5. Mean still > 0 at stress cost.
 6. Portfolio max drawdown <= 20%.
 7. For P1: predicted and realised hit rate differ by <= 5 points in every probability bin with >= 50 trades.
+
+## Amendment A1 (before any result was computed; after GPT's review of P1)
+- Missing high/low stay missing; they are never filled from the close. `close_only` rows are never executable.
+- Bootstrap uses 3-month blocks because trades can overlap for 60 sessions.
+- P1: calibration uses a separate later year than fitting; the target/stop pair is chosen by the frozen model, never by test-year results.
+- Buying at the t+1 close under a cap assumes the close is known when ordering: a paper assumption, stated in the app.
+- 1% is the MAXIMUM risk per trade, costs included. Position = min(12.5% of equity, 1% of equity / (stop distance + costs)).
+- Drawdown brake: above 10% no new buys for 20 sessions, then half size until drawdown is below 5% (prevents a permanent lock).
+- Trades still open at the end of the data are excluded and counted.
+- Sensitivity: repeat without trades that cross a pending factor or an unresolved event flag.
+- Extra metric for every candidate: share of signals with net >= +3% three sessions after entry.
+- Universe includes every symbol with prices, also the ones missing from the identity table (survivorship).
+- `index_levels` has only 88 readings per index, so the benchmark is the equal-weight eligible universe.
