@@ -53,7 +53,7 @@
   }
   function close(st, bk, t, i, px, why) {
     const gross = px / st.s[t.sym].C[at(st, t.entry)] - 1;
-    t.st = 'closed'; t.exit = st.dates[i]; t.why = why; t.gross = gross; t.net = net(gross);
+    t.st = 'closed'; t.exit = st.dates[i]; t.why = why; t.gross = gross; t.net = net(gross); t.mkt = market(st, bk, at(st, t.entry), i);
     if (t.units) { bk.cash += t.units * t.entryPx * (1 + gross) * (1 - P.fee); }
   }
   /* Advance the paper book by one session (index i, normally the last). Order: exits, entries, exit decisions, new signals. */
@@ -95,6 +95,50 @@
     bk.equity.push([d, equity(st, bk, i)]);
     return sc;
   }
+  /* Equal-weight market of eligible names, same definition as the study: members fixed the day before, moves clipped at 21%.
+     Returns between sessions a and b; daily values are cached in the book, so books saved by older versions fill in by themselves. */
+  function market(st, bk, a, b) {
+    bk.ew = bk.ew || {}; let g = 1;
+    for (let i = a + 1; i <= b; i++) {
+      const d = st.dates[i];
+      if (bk.ew[d] === undefined) {
+        let sum = 0, n = 0;
+        for (const s of Object.keys(st.s)) { const q = st.s[s], r = dayReturn(q, i); if (r !== null && metrics(q, i - 1).eligible) { sum += Math.max(-P.guard, Math.min(P.guard, r)); n++; } }
+        bk.ew[d] = n ? sum / n : 0;
+      }
+      g *= 1 + bk.ew[d];
+    }
+    return g - 1;
+  }
+
+  /* Go-live gate. One look at the first 100 closed trades; 200 is only for dropping the rule. Trades that share a signal month
+     move together, so the error is clustered by month with Student t (months - 1). GO.hurdle is a yearly rate. */
+  const GO = { hurdle: 0.30, n: 100, last: 200, maxDd: 0.18 };
+  const T95 = [6.314, 2.92, 2.353, 2.132, 2.015, 1.943, 1.895, 1.86, 1.833, 1.812, 1.796, 1.782, 1.771, 1.761, 1.753, 1.746, 1.74, 1.734, 1.729, 1.725, 1.721, 1.717, 1.714, 1.711, 1.708, 1.706, 1.703, 1.701, 1.699, 1.697];
+  const T9875 = [25.452, 6.205, 4.177, 3.495, 3.163, 2.969, 2.841, 2.752, 2.685, 2.634, 2.593, 2.56, 2.533, 2.51, 2.49, 2.473, 2.458, 2.445, 2.433, 2.423, 2.414, 2.405, 2.398, 2.391, 2.385, 2.379, 2.373, 2.368, 2.364, 2.36];
+  function clustered(rows) { // rows = [[month, value]]: mean, 95% lower bound, 98.75% upper bound (4 drop tests share 5%)
+    const n = rows.length, mean = rows.reduce((a, r) => a + r[1], 0) / n, by = {};
+    for (const [m, v] of rows) by[m] = (by[m] || 0) + v - mean;
+    const c = Object.values(by), G = c.length; if (G < 3) return { mean, lo: null, hi: null, months: G };
+    const se = Math.sqrt(G / (G - 1) * c.reduce((a, x) => a + x * x, 0)) / n, k = Math.min(G - 2, 29);
+    return { mean, lo: mean - T95[k] * se, hi: mean + T9875[k] * se, months: G };
+  }
+  function gate(bk, go = GO) {
+    const cl = bk.trades.filter(t => t.st === 'closed' && t.market).sort((a, b) => a.exit < b.exit ? -1 : a.exit > b.exit ? 1 : a.signal < b.signal ? -1 : a.signal > b.signal ? 1 : a.sym < b.sym ? -1 : 1);
+    const over = t => [t.signal.slice(0, 7), t.net - go.hurdle * Math.max(1, t.held) / 242];
+    const look = k => { const f = cl.slice(0, k), m = f.filter(t => ok(t.mkt)); return { cash: clustered(f.map(over)), mkt: m.length === k ? clustered(m.map(t => [t.signal.slice(0, 7), t.net - net(t.mkt)])) : null }; };
+    let pk = bk.capital, dd = 0; for (const [, e] of bk.equity) { pk = Math.max(pk, e); dd = Math.max(dd, 1 - e / pk); }
+    const r = { n: cl.length, wins: cl.filter(t => t.net > 0).length, mean: cl.length ? cl.reduce((a, t) => a + over(t)[1], 0) / cl.length : null, dd, status: 'collect', why: null };
+    const bad = x => x && x.hi !== null && x.hi <= 0;
+    if (dd >= go.maxDd) return Object.assign(r, { status: 'drop', why: 'drawdown' });
+    if (cl.length < go.n) return r;
+    r.first = look(go.n); const looks = [r.first]; if (cl.length >= go.last) looks.push(r.second = look(go.last));
+    for (const l of looks) if (bad(l.cash) || bad(l.mkt)) return Object.assign(r, { status: 'drop', why: bad(l.cash) ? 'hurdle' : 'market' });
+    if (r.first.cash.lo !== null && r.first.cash.lo > 0) r.status = 'pass';
+    else r.status = cl.length >= go.last ? 'ended' : 'watch';
+    return r;
+  }
+
   function size(st, bk, sym, px, stop, eq) {
     const held = bk.trades.filter(t => t.units && active(t));
     if (bk.step <= bk.pauseUntil) return { skip: 'drawdown' };
@@ -142,5 +186,5 @@
   function gap(a, b) { // Sunday-to-Thursday dates strictly between two sessions
     const o = []; for (let t = Date.parse(a) + 864e5; t < Date.parse(b); t += 864e5) { const w = new Date(t).getUTCDay(); if (w !== 5 && w !== 6) o.push(new Date(t).toISOString().slice(0, 10)); } return o;
   }
-  return { P, net, scan, step, newBook, equity, ingest, metrics, channel, size, active, gap, lastClose };
+  return { P, net, scan, step, newBook, equity, ingest, metrics, channel, size, active, gap, lastClose, market, clustered, gate, GO };
 });

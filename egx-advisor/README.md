@@ -4,7 +4,7 @@ One offline Arabic HTML file: daily decision, position size, exit level, paper p
 
 - `PROTOCOL.md` frozen rules and acceptance criteria; `RESULTS.md` what came out.
 - `src/engine.js` rules and paper book; `src/parser.js` bulletin reader; `src/app.html` interface; `build.mjs` packs them.
-- `research/` the Python study. Set `EGX_DB` to the R26 database and `EGX_WORK` to an output folder; run `run.py T1` (also T2, B1, H1, P1), then `evid.py` and `export.py`.
+- `research/` the Python study. Set `EGX_DB` to the R26 database and `EGX_WORK` to an output folder; run `run.py T1` (also T2, B1, H1, P1), then `evid.py` and `export.py`; `gate.py` measures the go-live gate.
 - `npm test` runs the engine tests. `node test/parity.cjs <EGX_WORK>` replays all history through the app engine and compares every T2 trade with the study.
 
 The price database, exported state and built HTML hold prices and must not be committed: this repository is public.

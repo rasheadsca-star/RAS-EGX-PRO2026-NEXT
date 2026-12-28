@@ -23,7 +23,7 @@ label.act:focus-within,button:focus-visible{outline:3px solid var(--warn);outlin
 <script>/*ENGINE*/</script><script>/*PARSER*/</script><script>/*PDFJS*/</script>
 <script>
 (function(){'use strict';
-const KEY='egx-advisor-v1',BASE=100000,DEPOSIT=0.20,GATE=100,E=Engine,ev=JSON.parse(document.getElementById('evidence').textContent);
+const KEY='egx-advisor-v1',BASE=100000,E=Engine,ev=JSON.parse(document.getElementById('evidence').textContent);
 const $=id=>document.getElementById(id);
 function h(t,a,...k){const e=document.createElement(t);for(const x in a||{}){if(x==='on')for(const v in a.on)e.addEventListener(v,a.on[v]);else if(a[x]!==false&&a[x]!=null)e.setAttribute(x,a[x]===true?'':a[x]);}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e;}
 const nf=(x,d=0)=>x==null||!isFinite(x)?'—':Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -66,8 +66,11 @@ function book(){
   if(S.bk.step<S.bk.pauseUntil)out.push(h('div',{class:'note bad'},'تجاوز التراجع 10%، لذلك أوقف التطبيق الشراء الجديد 20 جلسة.'));
   const val=t=>{const q=S.st.s[t.sym];return E.lastClose(q.C,i)/q.C[S.st.dates.indexOf(t.entry)]-1;};
   out.push(h('h2',{},'مراكز مفتوحة'),table(['السهم','الدخول','القيمة','الصافي لو بيع الآن','مستوى الخروج','الجلسات'],T.filter(t=>t.units&&E.active(t)).map(t=>[sym(t.sym),dt(t.entry),nf(t.units*t.entryPx*(1+val(t))*k),sg(E.net(val(t))),px(E.channel(S.st.s[t.sym],i+1)),nf(t.held)]),'لا توجد مراكز مفتوحة.'));
-  const cl=T.filter(t=>t.st==='closed'&&t.market),wins=cl.filter(t=>t.net>0).length,ex=cl.map(t=>t.net-DEPOSIT*Math.max(1,t.held)/242),m=ex.reduce((a,b)=>a+b,0)/(ex.length||1),sd=Math.sqrt(ex.reduce((a,b)=>a+(b-m)**2,0)/Math.max(1,ex.length-1)),lb=m-1.645*sd/Math.sqrt(ex.length||1);
-  out.push(h('h2',{},'هل تستحق التنفيذ الحقيقي؟'),h('p',{},`الشرط: ${GATE} صفقة ورقية مغلقة اجتازت فلتر السوق، ومتوسطها أعلى من عائد وديعة 20% سنويًا بثقة 95%.`),h('div',{class:'card'},kv([['صفقات مغلقة',`${cl.length} من ${GATE}`],['نسبة الرابح',cl.length?pc(wins/cl.length,0):'—'],['متوسط الزيادة على الوديعة',cl.length?sg(m):'—'],['الحكم',cl.length<GATE?'العينة غير كافية':lb>0?'اجتازت الشرط، راجعها قبل التنفيذ':'لم تجتز الشرط']])));
+  const g=E.gate(S.bk),H=pc(E.GO.hurdle,0),DROP={drawdown:`سقطت القاعدة: تراجع المحفظة ${pc(E.GO.maxDd,0)} أو أكثر`,hurdle:`سقطت القاعدة: عائدها أقل من ${H} سنويًا بفارق مؤكد إحصائيًا`,market:'سقطت القاعدة: أداؤها أقل من السوق بفارق مؤكد إحصائيًا'};
+  out.push(h('h2',{},'هل تستحق التنفيذ الحقيقي؟'),h('p',{},`الشرط: أول ${E.GO.n} صفقة ورقية مغلقة اجتازت فلتر السوق، ومتوسطها أعلى من عائد ${H} سنويًا بثقة 95%. يُقيَّم الشرط مرة واحدة ولا يتكرر.`),
+   h('div',{class:'card',id:'gate'},kv([['صفقات مغلقة',`${Math.min(g.n,E.GO.n)} من ${E.GO.n}`],['نسبة الرابح',g.n?pc(g.wins/g.n,0):'—'],[`متوسط الزيادة فوق ${H} سنويًا`,g.first?sg(g.first.cash.mean):g.n?sg(g.mean):'—'],['الحد الأدنى بثقة 95%',g.first&&g.first.cash.lo!=null?sg(g.first.cash.lo):'—'],['الحكم',{collect:'العينة غير كافية',pass:'اجتازت الشرط، راجعها قبل التنفيذ',watch:`لم تجتز الشرط، لا تنفيذ. تستمر المراقبة حتى ${E.GO.last} صفقة`,ended:`لم تجتز الشرط وانتهت المراقبة عند ${E.GO.last} صفقة`,drop:DROP[g.why]}[g.status]]])),
+   h('p',{class:'mut'},`العائد هنا محسوب لكل صفقة عن مدة الاحتفاظ بها. اجتياز الشرط لا يعني أن رأس مالك سيربح ${H} في السنة، فراجع معه عائد المحفظة الورقية أعلاه.`),
+   h('p',{class:'mut'},`تسقط القاعدة إذا تراجعت المحفظة الورقية ${pc(E.GO.maxDd,0)} من قمتها، أو تأكد إحصائيًا عند ${E.GO.n} أو ${E.GO.last} صفقة أنها أقل من ${H} سنويًا أو أقل من السوق.`));
   const all=T.filter(t=>t.st!=='pending').slice(-200).reverse();
   out.push(h('h2',{},'سجل الإشارات'),table(['الإشارة','السهم','النوع','الحالة','الصافي'],all.map(t=>[dt(t.signal),sym(t.sym),t.market?(t.units?'محفظة':'لم تدخل: '+(WHY[t.skip]||WHY[t.why]||'')):'مراقبة',{open:'مفتوحة',exit:'تنتظر البيع',closed:'مغلقة: '+(WHY[t.why]||''),cancelled:'ملغاة: '+(WHY[t.why]||'')}[t.st],t.st==='closed'?sg(t.net):t.st==='cancelled'?'—':sg(E.net(val(t)))]),'يبدأ السجل مع أول نشرة تضيفها.'));
   return out;
@@ -79,6 +82,10 @@ function proof(){
    h('div',{class:'note'},`نسبة النجاح وحدها مضللة: الهدف القريب 3% تحقق في ${pc(s.H1.hit,0)} من الصفقات، ومع ذلك كان متوسط ربحه ${pc(s.H1.net,2)} أي صفرًا تقريبًا.`),
    h('h2',{},'المحفظة كاملة بحدود المخاطرة'),table(['','العائد السنوي','أقصى تراجع'],[['المحفظة، والنقد الفائض بلا عائد',pc(ev.portfolio.cagr),pc(ev.portfolio.mdd)],['المحفظة، والنقد الفائض بسعر إيداع البنك المركزي',pc(w.total_cagr),pc(w.mdd)],['إيداع كل المال بالسعر نفسه',pc(w.cash_cagr),'0.0%'],['كل الأسهم النشطة بأوزان متساوية، قبل التكلفة',pc(ev.market.cagr),pc(ev.market.mdd)]]),
    h('p',{},`الفرق عن الوديعة نحو ${((w.total_cagr-w.cash_cagr)*100).toFixed(1)} نقطة سنويًا، واحتمال أن يكون الفرق الحقيقي صفرًا أو أقل نحو ${pc(w.P_neg,0)}. لذلك تبقى الاستراتيجية ورقية.`),
+   h('h2',{},'إعادة الاختبار على مصدر أسعار ثانٍ'),h('p',{},'أُعيد حساب القاعدة نفسها على أسعار موقع مباشر، لـ217 سهمًا موجودة في المصدرين، وإشارات من يوليو 2022 إلى يوليو 2026. أُضيف هذا الفحص بعد ظهور النتائج الأصلية.'),
+   table(['مصدر الأسعار','الصفقات','متوسط الصفقة','الزيادة عن السوق','الحد الأدنى للزيادة'],[['المصدر الأصلي',844,.0842,.0152,.0043],['مباشر',883,.0727,.0067,-.0065],['مباشر مع التوزيعات النقدية',894,.0779,.0092,-.0041]].map(r=>[r[0],nf(r[1]),...r.slice(2).map(v=>sg(v,2))])),
+   h('div',{class:'note'},'بقي متوسط الصفقة رابحًا على المصدر الثاني، لكن التفوق على السوق صغير وقد يكون صدفة. لا يوجد مصدر ثانٍ لصفقات 2020 و2021.'),
+   h('h2',{},'صعوبة شرط التنفيذ الحقيقي'),h('p',{},'في محاكاة من صفقات التاريخ، اجتازت القاعدة شرط 30% عند أول 100 صفقة في نحو 9% من المسارات حتى لو كررت أداءها السابق. وتجاوزت المحفظة 30% في نحو 4% من فترات السنة، دون عائد النقد الفائض. لذلك فالأرجح ألا يتحقق الشرط، وهذا يحمي رأس المال ولا يعني وجود خلل في التطبيق.'),
    h('h2',{},'حدود هذه النتائج'),h('ul',{},['نحو 95% من الأسعار التاريخية من مصدر واحد غير رسمي. النشرات الرسمية تبدأ في 29 أكتوبر 2026.','فترة الاختبار سبق فحصها في دراسات سابقة، فهي ليست عينة عمياء. الاختبار الحقيقي هو السجل الورقي من الآن.','الربح مركز في صفقات قليلة: أفضل 5% من الصفقات جاءت بنحو 73% من مجموع الربح. توقع فترات طويلة من الخسائر الصغيرة.',`هدف +3% صافيًا بعد ثلاث جلسات تحقق في ${pc(s.T2.hit3,0)} فقط من الإشارات، فالاستراتيجية تحتاج نحو 40 جلسة للصفقة.`,'أعاد GPT حساب الاستراتيجية بكود مستقل، وتطابق عدد الصفقات والمتوسط مع حسابنا.','الاختبار يفترض الشراء والبيع بسعر الإغلاق، وقد يختلف سعرك الفعلي.','سعر الإيداع التاريخي مسار تقريبي لسعر البنك المركزي، وعائد وديعتك قد يكون أقل.'].map(x=>h('li',{},x)))];
 }
 function upd(){

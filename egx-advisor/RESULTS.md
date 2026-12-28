@@ -22,4 +22,19 @@ T1 and T2 meet every acceptance criterion. GPT recomputed both from the specific
 - P1's probabilities are poorly calibrated at both ends (predicted 73%, realised 47% in the top bin), so the app shows group frequencies, not per-stock probabilities.
 - History before 29 Oct 2026 is about 95% single-source and unofficial, and had been examined in earlier studies.
 
-**Go-live gate.** 100 closed, market-approved paper trades whose mean net return beats a 20% annual deposit with 95% one-sided confidence.
+**Second price source (added after the results, 2026-12-28).** Same rule, 217 symbols present in both sources, signals July 2022 to July 2026. One-sided 95% lower bounds.
+
+| prices | trades | mean net | excess over market | lower bound |
+|---|---|---|---|---|
+| R26 | 844 | +8.42% | +1.52% | +0.43% |
+| Mubasher | 883 | +7.27% | +0.67% | -0.65% |
+| Mubasher with cash dividends | 894 | +7.79% | +0.92% | -0.41% |
+
+The positive mean holds on the second source; the edge over the market is not distinguishable from zero. The 174 trades of 2020-2021 have no second source, and the independence of the two sources is not proven.
+
+**Go-live gate (hurdle set to 30% a year by the owner, 2026-12-28; it was 20%).** The first 100 closed, market-approved paper trades must have a mean net return above 30% a year for the days held, with 95% one-sided confidence. It is judged once.
+- The first version treated trades as independent. In 3,000 paths resampled in six-month blocks, with the true edge set to zero, that passed 11.3% of the time instead of 5%. Clustering by signal month with Student t passes 4.0%, so the app now uses that.
+- If the rule repeats its history it passes in about 9% of paths. The eight-position portfolio made 30% or more in 3.6% of one-year windows, idle cash at zero. The gate is a per-trade test; passing it does not mean 30% a year on capital.
+- "First 100" is by closing date. Losers close sooner, so this leans against the rule (about -2 points on the mean).
+
+**Dropping the rule.** Any of: paper portfolio 18% below its peak; at 100 or 200 closed trades, the upper confidence bound of the excess over 30% a year, or over the market, at or below zero (98.75% each, because four tests share 5%); failure of the protocol criteria on complete official prices. Between 100 and 200 trades the rule is only watched; a miss at 100 cannot become a pass.
