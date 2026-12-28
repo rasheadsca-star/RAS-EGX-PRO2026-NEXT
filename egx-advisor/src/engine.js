@@ -139,6 +139,46 @@
     return r;
   }
 
+  /* Surge trial (PROTOCOL_P2.md, S3-X3-N). A separate paper log: it failed its tests, never touches the main book and takes no money. */
+  const SG = { minValue: 2e6, look: 120, top: 0.9, near: 0.95, stop: 0.10, target: 0.40, maxHold: 60, fee: 0.0075, bank: 0.22, wait: 15 };
+  const filled = (a, i) => { for (let k = i; k >= Math.max(0, i - 10); k--) if (ok(a[k])) return a[k]; return null; };
+  function surgeScan(st, i = st.dates.length - 1) {
+    const rows = [];
+    if (i < SG.look) return rows;
+    for (const s of Object.keys(st.s)) {
+      const q = st.s[s], m = metrics(q, i); if (!m.traded || m.adv === null || m.adv < SG.minValue || m.closes70 < 60 || m.jump) continue;
+      const b = filled(q.C, i - SG.look); if (b === null) continue;
+      const h = window(q.H, i - SG.look, i - 1); rows.push({ sym: s, adv: m.adv, ret: q.C[i] / b - 1, ok: h.length >= 90 && q.C[i] >= SG.near * Math.max(...h) && m.ma50 !== null && q.C[i] > m.ma50 });
+    }
+    const v = rows.map(r => r.ret).sort((a, b) => a - b), n = v.length;
+    const rank = x => { let lo = 0, eq = 0; for (const y of v) { if (y < x) lo++; else if (y === x) eq++; } return (lo + (eq + 1) / 2) / n; };
+    return rows.filter(r => r.ok && rank(r.ret) >= SG.top - 1e-12).sort((a, b) => b.adv - a.adv);
+  }
+  const newSurge = () => ({ start: null, trades: [] });
+  function surgeStep(st, sb, i = st.dates.length - 1) {
+    const d = st.dates[i], side = SG.fee / 2; if (!sb.start) sb.start = d;
+    const end = (t, px, why) => { t.st = 'closed'; t.exit = d; t.why = why; t.gross = px / st.s[t.sym].C[at(st, t.entry)] - 1; t.net = net(t.gross, side); };
+    for (const t of sb.trades) {
+      const q = st.s[t.sym], c = q.C[i], traded = q.V[i] > 0 && ok(c), r = dayReturn(q, i);
+      if (t.st === 'exit') { t.wait++; t.held++; if (traded && !(r !== null && r <= -P.lockUp)) end(t, c, t.reason); else if (t.wait > SG.wait) end(t, lastClose(q.C, i) * (1 - P.writeOff), 'lost'); }
+      else if (t.st === 'pending') {
+        const si = at(st, t.signal); t.why = !traded ? 'no_trade' : c > P.cap * q.C[si] ? 'above_cap' : r !== null && r >= P.lockUp ? 'limit_up' : null;
+        if (t.why) t.st = 'cancelled'; else Object.assign(t, { st: 'open', entry: d, entryPx: c, held: 0, stale: 0 });
+      } else if (t.st === 'open') {
+        t.held++; if (!ok(c)) { if (++t.stale >= P.staleMax) end(t, lastClose(q.C, i) * (1 - P.writeOff), 'lost'); continue; }
+        t.stale = 0; const g = c / q.C[at(st, t.entry)]; t.reason = g <= 1 - SG.stop ? 'stop' : g >= 1 + SG.target ? 'target' : t.held >= SG.maxHold ? 'time' : null;
+        if (t.reason) { t.st = 'exit'; t.wait = 0; }
+      }
+    }
+    const busy = new Set(sb.trades.filter(active).map(t => t.sym));
+    for (const r of surgeScan(st, i)) if (!busy.has(r.sym)) sb.trades.push({ sym: r.sym, signal: d, st: 'pending', adv: r.adv });
+  }
+  function surgeStats(sb) {
+    const c = sb.trades.filter(t => t.st === 'closed'), n = c.length, k = w => c.filter(t => t.why === w).length, mean = f => n ? c.reduce((a, t) => a + f(t), 0) / n : null;
+    const x = n ? clustered(c.map(t => [t.signal.slice(0, 7), t.net - (Math.pow(1 + SG.bank, t.held / 242) - 1)])) : null;
+    return { n, target: k('target'), stop: k('stop'), time: k('time'), net: mean(t => t.net), over: x && x.mean, lo: x && x.lo };
+  }
+
   function size(st, bk, sym, px, stop, eq) {
     const held = bk.trades.filter(t => t.units && active(t));
     if (bk.step <= bk.pauseUntil) return { skip: 'drawdown' };
@@ -186,5 +226,5 @@
   function gap(a, b) { // Sunday-to-Thursday dates strictly between two sessions
     const o = []; for (let t = Date.parse(a) + 864e5; t < Date.parse(b); t += 864e5) { const w = new Date(t).getUTCDay(); if (w !== 5 && w !== 6) o.push(new Date(t).toISOString().slice(0, 10)); } return o;
   }
-  return { P, net, scan, step, newBook, equity, ingest, metrics, channel, size, active, gap, lastClose, market, clustered, gate, GO };
+  return { P, net, scan, step, newBook, equity, ingest, metrics, channel, size, active, gap, lastClose, market, clustered, gate, GO, SG, surgeScan, surgeStep, surgeStats, newSurge };
 });

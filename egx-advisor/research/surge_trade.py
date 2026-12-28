@@ -1,7 +1,7 @@
 """Amendment A2: 10% stop against a 40% target per trade."""
 from surge import *
 LO=L.to_numpy();HI=H.to_numpy()
-def sim3(i,j,cap=60,run_=False,rest=False):
+def sim3(i,j,cap=60,run_=False,rest=False,stop=.10):
     e=i+1;b=c[e,j];pk=lastp=b;stale=0;hit=False;why=None
     def fill(k,why):
         for q in range(k+1,min(k+16,n)):
@@ -19,7 +19,7 @@ def sim3(i,j,cap=60,run_=False,rest=False):
             lock=HI[k,j]<=LO[k,j]*1.0001 and ret[k,j]<=-.095
             if LO[k,j]<=.9*b and not lock:return e,k,(.9 if HI[k,j]>=.9*b else LO[k,j]/b)-1,False,'stop'
             if HI[k,j]>=1.4*b:return e,k,.4,False,'target'
-        if p<=.9*b and not hit:return fill(k,'stop')
+        if p<=(1-stop)*b and not hit:return fill(k,'stop')
         if p>=1.4*b:
             if not run_:return fill(k,'target')
             hit=True
@@ -57,3 +57,4 @@ if __name__=='__main__':
                 s,e,tk=port2(T,w_,y0,y1,**kw);dd,rr=ddsim(e,242);print('   port',w_,nk,'cagr %.3f mdd %.3f'%(s['cagr'],s['mdd']),s['years'],'1y dd p50/95',np.quantile(dd,[.5,.95]).round(3),'P(year<0) %.2f P(year<22%%) %.2f'%((rr<0).mean(),(rr<.22).mean()))
             dr={(q[0],q[1]) for q in sorted(tk,key=lambda q:-q[2])[:5]};print('   without best 5: cagr %.3f'%port2(T,w_,y0,y1,drop=dr)[0]['cagr'])
         rng=np.random.default_rng(3);R=np.asarray(E2)&(rng.random((n,m))<.15);show(lab+' any stock (15% sample)',go(R,y0,y1,overlap=True))
+    T=go(s3,2017,2026);json.dump([[a,b,D[e],D[x],float(g),w_] for a,b,e,x,g,w_ in zip(T.sym,T.date,T.e,T.x,T.net,T.why)],open(WORK+'/surge_trades.json','w'))

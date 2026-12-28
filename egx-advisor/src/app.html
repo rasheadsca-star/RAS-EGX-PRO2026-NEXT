@@ -32,6 +32,8 @@ const fresh=()=>{const st=JSON.parse($('seed').textContent),bk=E.newBook(BASE);E
 let S,prev=null,tab='day',msg=null,volatile=false;
 function valid(o){return o&&o.v===1&&o.st&&Array.isArray(o.st.dates)&&o.st.dates.length>70&&o.st.s&&o.bk&&Array.isArray(o.bk.trades)&&Object.values(o.st.s).every(q=>['C','H','L','V','R'].every(k=>Array.isArray(q[k])&&q[k].length===o.st.dates.length));}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(valid(o))return o;msg=['bad','تعذرت قراءة البيانات المحفوظة، فبدأ التطبيق من نسخة الأساس. استعد نسختك الاحتياطية من صفحة التحديث.'];}}catch(e){msg=['bad','تعذر الوصول إلى التخزين المحلي في هذا المتصفح.'];}return fresh();}
+// the surge trial starts at the last saved session; the main book is not touched
+function trial(o){if(!o.sg){o.sg=E.newSurge();E.surgeStep(o.st,o.sg);}return o;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));volatile=false;}catch(e){volatile=true;}}
 const nameOf=s=>{const q=S.st.s[s];const ar=(q.al||[]).find(x=>/[\u0600-\u06ff]/.test(x));return ar||q.n;};
 const sym=s=>h('span',{},h('b',{},h('bdi',{},s)),' ',h('span',{class:'mut'},nameOf(s)));
@@ -97,7 +99,7 @@ function upd(){
    h('h2',{},'سجل التحديثات'),table(['الجلسة','أسهم مرتبطة','غير مرتبطة','تعديلات أسعار'],[...S.log].reverse().slice(0,60).map(l=>[dt(l.date),nf(l.linked),h('details',{},h('summary',{},nf(l.unlinked.length)),l.unlinked.map(u=>u.name||'—').join('، ')),l.events.length?l.events.map(x=>`${x.sym} ×${x.factor.toFixed(4)}`).join('، '):'لا يوجد']),`آخر جلسة في نسخة الأساس: ${S.st.dates.at(-1)}.`)];
 }
 function backup(){S.backup=S.st.dates.at(-1);save();const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})),a=h('a',{href:u,download:`EGX_Advisor_backup_${S.backup}.json`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);render();}
-async function restore(file){try{const o=JSON.parse(await file.text());if(!valid(o))throw 0;prev=S;S=o;save();msg=['good',`استُعيدت النسخة حتى جلسة ${dt(S.st.dates.at(-1))}.`];}catch(e){msg=['bad','هذا الملف ليس نسخة احتياطية سليمة. لم يتغير شيء.'];}render();}
+async function restore(file){try{const o=JSON.parse(await file.text());if(!valid(o))throw 0;prev=S;S=trial(o);save();msg=['good',`استُعيدت النسخة حتى جلسة ${dt(S.st.dates.at(-1))}.`];}catch(e){msg=['bad','هذا الملف ليس نسخة احتياطية سليمة. لم يتغير شيء.'];}render();}
 async function addPdf(files){
   if(!files.length)return;msg=['','جارٍ قراءة النشرة…'];render();const done=[],before=JSON.stringify(S);
   try{const buls=[];for(const f of files){let b;try{b=await Bulletin.parse(PDFJS,new Uint8Array(await f.arrayBuffer()));}catch(e){throw new Error('READ:'+f.name);}b.file=f.name;buls.push(b);}
@@ -105,18 +107,31 @@ async function addPdf(files){
     for(const b of buls){let r;try{r=E.ingest(nx.st,b);}catch(e){throw new Error(e.message+':'+b.file+':'+b.date);}
       if(r.linked<130)throw new Error('LOW_LINK:'+b.file+':'+r.linked);
       if(r.missingDays.length&&!confirm(`لا توجد نشرة لهذه الأيام: ${r.missingDays.join('، ')}.\nهل كانت كلها عطلات رسمية؟`))throw new Error('CANCEL');
-      E.step(nx.st,nx.bk);nx.log.push(r);done.push(r);}
+      E.step(nx.st,nx.bk);E.surgeStep(nx.st,nx.sg);nx.log.push(r);done.push(r);}
     prev=JSON.parse(before);S=nx;save();tab='day';const odd=done.flatMap(r=>r.events);
     msg=['good',`أضيفت ${done.map(r=>dt(r.date)).join('، ')}. ارتبط ${done.at(-1).linked} سهمًا.`+(odd.length?` عُدلت أسعار ${odd.map(x=>x.sym).join('، ')} وفق السعر المرجعي في النشرة.`:'')];
   }catch(e){const [c,f,x]=String(e.message).split(':'),M={READ:`تعذرت قراءة الملف ${f}. تأكد أنه ملف PDF سليم.`,DATE_NOT_NEWER:`نشرة ${x} ليست أحدث من آخر جلسة محفوظة (${S.st.dates.at(-1)}).`,TOO_FEW_ROWS:`لم أجد جداول الأسهم في الملف ${f}. تأكد أنه النشرة اليومية ID1022.`,LOW_LINK:`ارتبط ${x} سهمًا فقط من الملف ${f}. ربما فاتت جلسة سابقة.`,CANCEL:'أُلغي التحديث. أضف الجلسات الناقصة أولًا.'};msg=['bad',(M[c]||'تعذر إكمال التحديث.')+' لم يتغير شيء.'];}
   render();
 }
-const TABS={day:['قرار اليوم',day],book:['المحفظة الورقية',book],proof:['الأدلة',proof],upd:['التحديث',upd]};
+function surge(){
+  const i=S.st.dates.length-1,T=S.sg.trades,g=E.surgeStats(S.sg),pend=T.filter(t=>t.st==='pending'),open=T.filter(t=>t.st==='open'||t.st==='exit'),R={stop:'وقف الخسارة',target:'بلغت الهدف',time:'انتهاء 60 جلسة',lost:'توقف التداول، خصم 20%'};
+  const gain=t=>{const q=S.st.s[t.sym];return E.lastClose(q.C,i)/q.C[S.st.dates.indexOf(t.entry)]-1;};
+  return[h('h2',{},'تجربة أسهم الطفرات'),h('div',{class:'note'},'متابعة ورقية فقط، وليست توصية تنفيذ. تفوقت القاعدة تاريخيًا على الاختيار العشوائي، لكنها لم تجتز كل شروط الاختبار. سجلها منفصل عن المحفظة الورقية ولا يستخدم أموالها.'),
+   h('p',{},'القاعدة: سهم ضمن أقوى 10% في 120 جلسة وقريب من قمته. البيع عند إغلاق أقل من سعر الدخول بـ10%، أو أعلى منه بـ40%، أو بعد 60 جلسة. التنفيذ عند إغلاق الجلسة التالية.'),
+   h('h2',{},'إشارات آخر جلسة'),table(['السهم','الإغلاق','لا تدخل فوق','الوقف التقريبي','الهدف التقريبي'],pend.map(t=>{const c=S.st.s[t.sym].C[i];return[sym(t.sym),px(c),px(c*E.P.cap),px(c*(1-E.SG.stop)),px(c*(1+E.SG.target))];}),'لا توجد إشارات جديدة.'),
+   pend.length?h('p',{class:'mut'},'الوقف والهدف النهائيان يُحسبان من سعر الدخول الفعلي.'):null,
+   h('h2',{},'صفقات ورقية مفتوحة'),table(['السهم','الدخول','التغير','الجلسات','الحالة'],open.map(t=>[sym(t.sym),dt(t.entry),sg(gain(t)),nf(t.held),t.st==='exit'?'بيع عند الإغلاق القادم: '+R[t.reason]:'مفتوحة']),'لا توجد صفقات مفتوحة.'),
+   h('h2',{},'النتيجة حتى الآن'),h('div',{class:'card',id:'surge'},kv([['صفقات مغلقة',nf(g.n)],['بلغت 40%',g.n?pc(g.target/g.n,0):'—'],['ضربت الوقف',g.n?pc(g.stop/g.n,0):'—'],['متوسط الصفقة الصافي',g.n?sg(g.net):'—'],[`الزيادة فوق البنك ${pc(E.SG.bank,0)} سنويًا`,g.n?sg(g.over):'—']])),
+   table(['الإشارة','السهم','السبب','الصافي'],T.filter(t=>t.st==='closed').slice(-100).reverse().map(t=>[dt(t.signal),sym(t.sym),R[t.why],sg(t.net)]),'يبدأ السجل مع أول نشرة تضيفها.'),
+   h('h2',{},'ماذا قال التاريخ؟'),table(['','2017 إلى 2022','2023 إلى 2026'],[['الصفقات','258','336'],['بلغت 40% قبل الوقف',pc(.229,0),pc(.241,0)],['ضربت الوقف',pc(.57,0),pc(.521,0)],['متوسط الصفقة الصافي',sg(.0407),sg(.0723)],['الزيادة فوق البنك',sg(.0157),sg(.0455)],['الحد الأدنى بثقة 95%',sg(-.0234),sg(.0142)],['الزيادة فوق السوق',sg(.0424),sg(.0169)],['الحد الأدنى بثقة 95%',sg(.0192),sg(-.0014,2)]]),
+   h('ul',{},['الخسارة عند الوقف كانت 13.5% في المتوسط بعد التكلفة، لا 10%، لأن السعر قد يقفز تحت الوقف. أسوأ صفقة خسرت نحو 41%.','توقع سلاسل خسارة طويلة: وصلت تاريخيًا إلى 13 صفقة متتالية.',`لو وُزع رأس المال كله على 8 صفقات لكان العائد نحو 30% سنويًا من 2017، مع تراجع بلغ 35% وخسارة في 2018 و2019.`].map(x=>h('li',{},x)))].filter(Boolean);
+}
+const TABS={day:['قرار اليوم',day],book:['المحفظة الورقية',book],proof:['الأدلة',proof],upd:['التحديث',upd],surge:['تجربة الطفرات',surge]};
 function render(){
   const last=S.st.dates.at(-1),late=E.gap(last,new Date(Date.now()+864e5).toISOString().slice(0,10)).length;
   $('asof').textContent=`آخر جلسة: ${dt(last)}`;$('nav').replaceChildren(...Object.entries(TABS).map(([k,v])=>h('button',{role:'tab','aria-selected':String(k===tab),on:{click:()=>{tab=k;msg=null;render();}}},v[0])));
   $('main').replaceChildren(...[msg&&h('div',{class:'note '+msg[0],role:'status'},msg[1]),volatile&&h('div',{class:'note bad'},'لم يُحفظ آخر تغيير في المتصفح. احفظ نسخة احتياطية الآن.'),late>1&&tab==='day'&&h('div',{class:'note bad'},`البيانات متأخرة ${late} أيام عمل محتملة. أضف النشرات الناقصة قبل الاعتماد على القرار.`),...TABS[tab][1]()].filter(Boolean));
 }
-S=load();save();render();window.__egx={get S(){return S}};
+S=trial(load());save();render();window.__egx={get S(){return S}};
 })();
 </script></body></html>

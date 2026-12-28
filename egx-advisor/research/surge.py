@@ -3,7 +3,7 @@ from bt import *
 from sklearn.linear_model import LogisticRegression
 from numpy.lib.stride_tricks import sliding_window_view as swv
 CO=.0075;SCO=.0125;HUR=.22;SURGE=.30;HZ=40;MINV=2e6;T0=2023
-cst=lambda g,k=CO:(1+g)*((1-k)/(1+k))**2-1
+cst=lambda g,k=CO:(1+g)*(1-k)/(1+k)-1  # one buy and one sell, k a side
 E2=(vol>0)&C.notna()&(adv>=MINV)&(C.notna().rolling(70,min_periods=60).sum()>=60)&~(r.abs().rolling(20,min_periods=1).max()>.21)
 if os.environ.get('EGX_ONLY'):E2=E2.mul(np.isin(S,open(os.environ['EGX_ONLY']).read().split()),axis=1).astype(bool)
 br=((C>ma50)&E2).sum(axis=1)/E2.sum(axis=1).where(lambda x:x>=15);BR=(br>.5).to_numpy()

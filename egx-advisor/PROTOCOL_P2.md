@@ -60,3 +60,6 @@ The owner's 10% loss against 40% or more profit is per trade, not for the portfo
 
 ## Amendment A3 (after A2 results; the owner accepted 10%/40% as a starting point to compare with a few alternatives)
 Entry S3, no market filter. Stop 10% or 15%; at +40% sell, or hold with a 15% trailing stop; limit 60 or 240 sessions: 8 designs. Three with the 10% stop were already run under A2, five are new. The design-year rule (highest lower bound over the bank) picks one, and the test years, already seen for this entry, are then reported. No design is added after this. Total tried in P2: 24 variants + 3 sensitivities + 5 = 32.
+
+## Correction A4 (after results)
+GPT's independent recompute showed that this code charged the P2 trading cost twice (3% a round trip instead of the 1.5% written above). It was corrected and everything rerun. The same variants are chosen. P1 is not affected: its formula charges the stated 1%. No rule changed.
