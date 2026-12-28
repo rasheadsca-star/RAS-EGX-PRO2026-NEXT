@@ -57,3 +57,6 @@ The owner's 10% loss against 40% or more profit is per trade, not for the portfo
 - Portfolio: 8 slots of 12.5% (all capital in use) and of 5%, against 22% a year.
 - Fixed sensitivities, which cannot pass or replace the main variant: (a) a 240-session limit in place of 60; (b) after +40%, hold with a 15% trailing stop; (c) resting orders at the stop and target prices, using the day's high and low, with the stop assumed first if both are touched.
 - Criteria 1 to 3 and 8 still decide. 4 to 7 are reported.
+
+## Amendment A3 (after A2 results; the owner accepted 10%/40% as a starting point to compare with a few alternatives)
+Entry S3, no market filter. Stop 10% or 15%; at +40% sell, or hold with a 15% trailing stop; limit 60 or 240 sessions: 8 designs. Three with the 10% stop were already run under A2, five are new. The design-year rule (highest lower bound over the bank) picks one, and the test years, already seen for this entry, are then reported. No design is added after this. Total tried in P2: 24 variants + 3 sensitivities + 5 = 32.
