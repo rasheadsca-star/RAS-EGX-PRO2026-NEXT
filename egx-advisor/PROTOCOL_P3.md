@@ -1,6 +1,6 @@
 # P3: go-live condition for the surge rule (PROPOSED, 31 Dec 2026)
 
-Status: proposal. Nothing here is in force until Rasheed approves the numbers. No result on new data has been seen.
+Status: superseded. The rule failed the unseen test on 2010-2016 (RESULTS_P4.md), so it is not a candidate for real money. Kept as a template for a future rule.
 The rule is S3-X3-N exactly as frozen in PROTOCOL_P2.md. Nothing is tuned or rerun on 2017-2026.
 
 ## Step 1: one unseen test (only if complete data arrives)
