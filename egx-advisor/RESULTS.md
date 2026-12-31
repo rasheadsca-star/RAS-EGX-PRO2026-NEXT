@@ -38,3 +38,5 @@ The positive mean holds on the second source; the edge over the market is not di
 - "First 100" is by closing date. Losers close sooner, so this leans against the rule (about -2 points on the mean).
 
 **Dropping the rule.** Any of: paper portfolio 18% below its peak; at 100 or 200 closed trades, the upper confidence bound of the excess over 30% a year, or over the market, at or below zero (98.75% each, because four tests share 5%); failure of the protocol criteria on complete official prices. Between 100 and 200 trades the rule is only watched; a miss at 100 cannot become a pass.
+
+> Note, 31 Dec 2026: the price base holds almost no data for delisted stocks, so these results cover surviving companies only. The rule later failed on 2010-2016. See RESULTS_P4.md.

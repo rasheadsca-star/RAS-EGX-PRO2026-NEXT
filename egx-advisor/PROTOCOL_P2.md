@@ -63,3 +63,5 @@ Entry S3, no market filter. Stop 10% or 15%; at +40% sell, or hold with a 15% tr
 
 ## Correction A4 (after results)
 GPT's independent recompute showed that this code charged the P2 trading cost twice (3% a round trip instead of the 1.5% written above). It was corrected and everything rerun. The same variants are chosen. P1 is not affected: its formula charges the stated 1%. No rule changed.
+
+> Note, 31 Dec 2026: the price base holds almost no data for delisted stocks, so these results cover surviving companies only. The rule later failed on 2010-2016. See RESULTS_P4.md.

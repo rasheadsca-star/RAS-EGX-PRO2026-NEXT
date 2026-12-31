@@ -20,3 +20,5 @@ PROTOCOL.md and PROTOCOL_P2.md say delisted stocks stay in the universe. In prac
 
 ## What it means
 The gains of 2017-2026 did not exist in 2010-2016, even against the market and on surviving companies. The most likely reading is that they belonged to the later market, not to the rule. It is not proof that the rules will lose from here.
+
+GPT read these figures on 31 Dec 2026 and agreed with the verdict. It did not recompute them. It asked to record that the harness check has 221 trades on Investing against 266 on our base: that source covers fewer companies (98 symbols).

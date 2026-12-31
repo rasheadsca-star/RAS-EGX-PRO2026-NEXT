@@ -51,3 +51,5 @@ The earlier reading, 40% a year with a portfolio drawdown of at most 10%, was me
 - The app's engine matches the Python study on 596 of 598 trades.
 - Test years are not blind; earlier studies used them. Only sessions after 2026-12-28 are unseen.
 - Prices and volume only: no news or disclosure times. History is mostly from one unofficial source.
+
+> Note, 31 Dec 2026: the price base holds almost no data for delisted stocks, so these results cover surviving companies only. The rule later failed on 2010-2016. See RESULTS_P4.md.

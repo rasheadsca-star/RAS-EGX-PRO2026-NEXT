@@ -49,3 +49,5 @@ while drawdown > 10%, at half size until it is below 5%. Cash earns 0 (conservat
 - Extra metric for every candidate: share of signals with net >= +3% three sessions after entry.
 - Universe includes every symbol with prices, also the ones missing from the identity table (survivorship).
 - `index_levels` has only 88 readings per index, so the benchmark is the equal-weight eligible universe.
+
+> Note, 31 Dec 2026: the price base holds almost no data for delisted stocks, so these results cover surviving companies only. The rule later failed on 2010-2016. See RESULTS_P4.md.
