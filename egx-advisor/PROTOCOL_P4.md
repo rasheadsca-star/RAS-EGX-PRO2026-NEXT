@@ -26,3 +26,6 @@ Before 2010 their daily moves agree only about 25% of the time, so those years a
 Reported for information: target rate against any eligible stock-day, portfolios of 8 slots at 5% and 12.5%, results by year.
 
 GPT reviewed this before the run. Its changes were adopted: window end, one-sided wording, common symbols, and the check on moves above 21%.
+
+## Addendum: the main rule T2 on the same prices
+Written after the surge result (it failed) and before any T2 return was computed on these prices. T2 exactly as in PROTOCOL.md: 5m EGP floor, market breadth above 50%, its own 1% round-trip cost. Same sources, window, 14% hurdle, checks and verdict wording as above. One run, no other variant.
