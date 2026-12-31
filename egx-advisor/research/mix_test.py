@@ -57,4 +57,4 @@ if __name__=='__main__':
     print('index without dividends instead of funds:');Z=A.assign(eq=A.idx)
     for n,w in W.items():rep(n,port(w,Z),A.cash)
     rep('D 60 trend',port(W['B 60/20/20'],Z,True),A.cash)
-    print('last five years, a year:',{k:round(ann(s[-60:]),3) for k,s in [('cash',A.cash),('eq',A.eq),('gold',A.gold)]+[(n,port(w,A)) for n,w in W.items()]})
+    print('last five years, a year:',{k:round(ann(s[-60:]),3) for k,s in [('cash',A.cash),('eq',A['eq']),('gold',A.gold)]+[(n,port(w,A)) for n,w in W.items()]})
