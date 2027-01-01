@@ -14,7 +14,7 @@ nav button[aria-selected=true]{color:var(--acc);border-color:var(--acc);font-wei
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;margin:12px 0 0}.kv div span{display:block;color:var(--mut);font-size:13px}.kv div b{font-size:18px;font-variant-numeric:tabular-nums}
 .tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}th{color:var(--mut);font-weight:600;white-space:nowrap}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .pos{color:var(--acc)}.neg{color:var(--bad)}button.act,label.act{display:inline-block;border:1px solid var(--acc);background:var(--acc);color:var(--card);border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}button.sec,label.sec{background:none;color:var(--acc)}
-label.act:focus-within,button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}input[type=number]{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:160px}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+label.act:focus-within,button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}input[type=number]{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:160px}textarea{font:inherit;width:100%;min-height:130px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}ul{padding-inline-start:22px}bdi{unicode-bidi:isolate}[hidden]{display:none!important}
 </style></head><body>
 <header><div class="wrap"><div class="top"><h1>مستشار البورصة المصرية</h1><span class="mut" id="asof"></span></div>
@@ -33,7 +33,7 @@ let S,prev=null,tab='day',msg=null,volatile=false;
 function valid(o){return o&&o.v===1&&o.st&&Array.isArray(o.st.dates)&&o.st.dates.length>70&&o.st.s&&o.bk&&Array.isArray(o.bk.trades)&&Object.values(o.st.s).every(q=>['C','H','L','V','R'].every(k=>Array.isArray(q[k])&&q[k].length===o.st.dates.length));}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(valid(o))return o;msg=['bad','تعذرت قراءة البيانات المحفوظة، فبدأ التطبيق من نسخة الأساس. استعد نسختك الاحتياطية من صفحة التحديث.'];}}catch(e){msg=['bad','تعذر الوصول إلى التخزين المحلي في هذا المتصفح.'];}return fresh();}
 // the surge trial starts at the last saved session; the main book is not touched
-function trial(o){if(!o.sg){o.sg=E.newSurge();E.surgeStep(o.st,o.sg);}return o;}
+function trial(o){if(!o.sg){o.sg=E.newSurge();E.surgeStep(o.st,o.sg);}if(!o.eg)o.eg=E.newEarn(o.st.dates.at(-1));return o;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));volatile=false;}catch(e){volatile=true;}}
 const nameOf=s=>{const q=S.st.s[s];const ar=(q.al||[]).find(x=>/[\u0600-\u06ff]/.test(x));return ar||q.n;};
 const sym=s=>h('span',{},h('b',{},h('bdi',{},s)),' ',h('span',{class:'mut'},nameOf(s)));
@@ -79,7 +79,7 @@ function book(){
 }
 function proof(){
   const s=ev.strategies,N={T2:'اختراق 55 جلسة مع فلتر السوق (المستخدمة)',T1:'اختراق 55 جلسة دون فلتر',P1:'نموذج احتمالات إحصائي',B1:'قاعدة R26 بهدف 8% ووقف 5%',H1:'هدف قريب 3% ووقف بعيد 10%'},w=ev.withCash;
-  return[h('h2',{},'نتائج الاختبار من 2020 إلى 2026'),h('p',{},'ثُبّتت القواعد قبل حساب النتائج، وتدرّب نموذج الاحتمالات على ما سبق كل سنة فقط. كل الأرقام بعد التكلفة.'),
+  return[h('div',{class:'note bad'},'فشلت القاعدة المستخدمة على أسعار 2010 إلى 2016 التي لم ترها من قبل: 117 صفقة بمتوسط \u2066-5.9%\u2069 للصفقة بعد التكلفة، أي أقل من البنك. لذلك فهي للمراقبة فقط، والأرقام أدناه لا تكفي لاستخدام مال حقيقي.'),h('h2',{},'نتائج الاختبار من 2020 إلى 2026'),h('p',{},'ثُبّتت القواعد قبل حساب النتائج، وتدرّب نموذج الاحتمالات على ما سبق كل سنة فقط. كل الأرقام بعد التكلفة.'),
    table(['الاستراتيجية','الصفقات','نسبة الرابح','متوسط الصفقة','الحد الأدنى للمتوسط','الزيادة عن السوق','سنوات رابحة'],['T2','T1','P1','B1','H1'].map(k=>[N[k],nf(s[k].n),pc(s[k].win,0),sg(s[k].net,2),sg(s[k].lb,2),sg(s[k].excess,2),`${s[k].pos_years} من 7`])),
    h('div',{class:'note'},`نسبة النجاح وحدها مضللة: الهدف القريب 3% تحقق في ${pc(s.H1.hit,0)} من الصفقات، ومع ذلك كان متوسط ربحه ${pc(s.H1.net,2)} أي صفرًا تقريبًا.`),
    h('h2',{},'المحفظة كاملة بحدود المخاطرة'),table(['','العائد السنوي','أقصى تراجع'],[['المحفظة، والنقد الفائض بلا عائد',pc(ev.portfolio.cagr),pc(ev.portfolio.mdd)],['المحفظة، والنقد الفائض بسعر إيداع البنك المركزي',pc(w.total_cagr),pc(w.mdd)],['إيداع كل المال بالسعر نفسه',pc(w.cash_cagr),'0.0%'],['كل الأسهم النشطة بأوزان متساوية، قبل التكلفة',pc(ev.market.cagr),pc(ev.market.mdd)]]),
@@ -88,11 +88,11 @@ function proof(){
    table(['مصدر الأسعار','الصفقات','متوسط الصفقة','الزيادة عن السوق','الحد الأدنى للزيادة'],[['المصدر الأصلي',844,.0842,.0152,.0043],['مباشر',883,.0727,.0067,-.0065],['مباشر مع التوزيعات النقدية',894,.0779,.0092,-.0041]].map(r=>[r[0],nf(r[1]),...r.slice(2).map(v=>sg(v,2))])),
    h('div',{class:'note'},'بقي متوسط الصفقة رابحًا على المصدر الثاني، لكن التفوق على السوق صغير وقد يكون صدفة. لا يوجد مصدر ثانٍ لصفقات 2020 و2021.'),
    h('h2',{},'صعوبة شرط التنفيذ الحقيقي'),h('p',{},'في محاكاة من صفقات التاريخ، اجتازت القاعدة شرط 30% عند أول 100 صفقة في نحو 9% من المسارات حتى لو كررت أداءها السابق. وتجاوزت المحفظة 30% في نحو 4% من فترات السنة، دون عائد النقد الفائض. لذلك فالأرجح ألا يتحقق الشرط، وهذا يحمي رأس المال ولا يعني وجود خلل في التطبيق.'),
-   h('h2',{},'حدود هذه النتائج'),h('ul',{},['نحو 95% من الأسعار التاريخية من مصدر واحد غير رسمي. النشرات الرسمية تبدأ في 29 أكتوبر 2026.','فترة الاختبار سبق فحصها في دراسات سابقة، فهي ليست عينة عمياء. الاختبار الحقيقي هو السجل الورقي من الآن.','الربح مركز في صفقات قليلة: أفضل 5% من الصفقات جاءت بنحو 73% من مجموع الربح. توقع فترات طويلة من الخسائر الصغيرة.',`هدف +3% صافيًا بعد ثلاث جلسات تحقق في ${pc(s.T2.hit3,0)} فقط من الإشارات، فالاستراتيجية تحتاج نحو 40 جلسة للصفقة.`,'أعاد GPT حساب الاستراتيجية بكود مستقل، وتطابق عدد الصفقات والمتوسط مع حسابنا.','الاختبار يفترض الشراء والبيع بسعر الإغلاق، وقد يختلف سعرك الفعلي.','سعر الإيداع التاريخي مسار تقريبي لسعر البنك المركزي، وعائد وديعتك قد يكون أقل.'].map(x=>h('li',{},x)))];
+   h('h2',{},'حدود هذه النتائج'),h('ul',{},['تنقص قاعدة الأسعار أسهم شُطبت من البورصة، فقد تكون النتائج أفضل من الواقع.','نحو 95% من الأسعار التاريخية من مصدر واحد غير رسمي. النشرات الرسمية تبدأ في 29 أكتوبر 2026.','فترة الاختبار سبق فحصها في دراسات سابقة، فهي ليست عينة عمياء. الاختبار الحقيقي هو السجل الورقي من الآن.','الربح مركز في صفقات قليلة: أفضل 5% من الصفقات جاءت بنحو 73% من مجموع الربح. توقع فترات طويلة من الخسائر الصغيرة.',`هدف +3% صافيًا بعد ثلاث جلسات تحقق في ${pc(s.T2.hit3,0)} فقط من الإشارات، فالاستراتيجية تحتاج نحو 40 جلسة للصفقة.`,'أعاد GPT حساب الاستراتيجية بكود مستقل، وتطابق عدد الصفقات والمتوسط مع حسابنا.','الاختبار يفترض الشراء والبيع بسعر الإغلاق، وقد يختلف سعرك الفعلي.','سعر الإيداع التاريخي مسار تقريبي لسعر البنك المركزي، وعائد وديعتك قد يكون أقل.'].map(x=>h('li',{},x)))];
 }
 function upd(){
   const f=h('input',{type:'file',accept:'application/pdf,.pdf',id:'pdf',multiple:true,on:{change:e=>addPdf([...e.target.files])}}),r=h('input',{type:'file',accept:'.json,application/json',id:'rst',on:{change:e=>restore(e.target.files[0])}});
-  return[h('h2',{},'أضف نشرة الجلسة'),h('p',{},'نزّل النشرة اليومية الرسمية (DiscDoc_ID1022) من موقع البورصة بعد الإغلاق، بالعربية أو الإنجليزية، ثم اخترها هنا. أضف كل الجلسات بالترتيب ولا تتخطَّ جلسة.'),
+  return[h('h2',{},'أضف نشرة الجلسة'),h('p',{},'نزّل النشرة اليومية الرسمية (DiscDoc_ID1022) من موقع البورصة بعد الإغلاق، بالعربية أو الإنجليزية، ثم اخترها هنا. أضف كل الجلسات بالترتيب ولا تتخطَّ جلسة. إن كنت تتابع قاعدة الأرباح، فألصق إعلانات النتائج في صفحتها قبل إضافة النشرة.'),
    h('div',{class:'row'},h('label',{class:'act',for:'pdf'},'اختر ملف النشرة',f),prev?h('button',{class:'act sec',on:{click:()=>{S=prev;prev=null;save();msg=['good','أُلغي آخر تحديث.'];render();}}},'تراجع عن آخر تحديث'):null),
    h('h2',{},'النسخة الاحتياطية'),h('p',{},'البيانات محفوظة في هذا المتصفح على هذا الجهاز فقط. احفظ نسخة بعد كل تحديث. ',S.backup?`آخر نسخة: ${dt(S.backup)}.`:'لم تُحفظ نسخة بعد.'),
    h('div',{class:'row'},h('button',{class:'act',on:{click:backup}},'احفظ نسخة احتياطية'),h('label',{class:'act sec',for:'rst'},'استعد نسخة',r)),
@@ -107,26 +107,49 @@ async function addPdf(files){
     for(const b of buls){let r;try{r=E.ingest(nx.st,b);}catch(e){throw new Error(e.message+':'+b.file+':'+b.date);}
       if(r.linked<130)throw new Error('LOW_LINK:'+b.file+':'+r.linked);
       if(r.missingDays.length&&!confirm(`لا توجد نشرة لهذه الأيام: ${r.missingDays.join('، ')}.\nهل كانت كلها عطلات رسمية؟`))throw new Error('CANCEL');
-      E.step(nx.st,nx.bk);E.surgeStep(nx.st,nx.sg);nx.log.push(r);done.push(r);}
+      E.step(nx.st,nx.bk);E.surgeStep(nx.st,nx.sg);E.earnStep(nx.st,nx.eg);nx.log.push(r);done.push(r);}
     prev=JSON.parse(before);S=nx;save();tab='day';const odd=done.flatMap(r=>r.events);
     msg=['good',`أضيفت ${done.map(r=>dt(r.date)).join('، ')}. ارتبط ${done.at(-1).linked} سهمًا.`+(odd.length?` عُدلت أسعار ${odd.map(x=>x.sym).join('، ')} وفق السعر المرجعي في النشرة.`:'')];
   }catch(e){const [c,f,x]=String(e.message).split(':'),M={READ:`تعذرت قراءة الملف ${f}. تأكد أنه ملف PDF سليم.`,DATE_NOT_NEWER:`نشرة ${x} ليست أحدث من آخر جلسة محفوظة (${S.st.dates.at(-1)}).`,TOO_FEW_ROWS:`لم أجد جداول الأسهم في الملف ${f}. تأكد أنه النشرة اليومية ID1022.`,LOW_LINK:`ارتبط ${x} سهمًا فقط من الملف ${f}. ربما فاتت جلسة سابقة.`,CANCEL:'أُلغي التحديث. أضف الجلسات الناقصة أولًا.'};msg=['bad',(M[c]||'تعذر إكمال التحديث.')+' لم يتغير شيء.'];}
   render();
 }
-function surge(){
-  const i=S.st.dates.length-1,T=S.sg.trades,g=E.surgeStats(S.sg),pend=T.filter(t=>t.st==='pending'),open=T.filter(t=>t.st==='open'||t.st==='exit'),R={stop:'وقف الخسارة',target:'بلغت الهدف',time:'انتهاء 60 جلسة',lost:'توقف التداول، خصم 20%'};
-  const gain=t=>{const q=S.st.s[t.sym];return E.lastClose(q.C,i)/q.C[S.st.dates.indexOf(t.entry)]-1;};
-  return[h('h2',{},'تجربة أسهم الطفرات'),h('div',{class:'note'},'متابعة ورقية فقط، وليست توصية تنفيذ. تفوقت القاعدة تاريخيًا على الاختيار العشوائي، لكنها لم تجتز كل شروط الاختبار. سجلها منفصل عن المحفظة الورقية ولا يستخدم أموالها.'),
-   h('p',{},'القاعدة: سهم ضمن أقوى 10% في 120 جلسة وقريب من قمته. البيع عند إغلاق أقل من سعر الدخول بـ10%، أو أعلى منه بـ40%، أو بعد 60 جلسة. التنفيذ عند إغلاق الجلسة التالية.'),
-   h('h2',{},'إشارات آخر جلسة'),table(['السهم','الإغلاق','لا تدخل فوق','الوقف التقريبي','الهدف التقريبي'],pend.map(t=>{const c=S.st.s[t.sym].C[i];return[sym(t.sym),px(c),px(c*E.P.cap),px(c*(1-E.SG.stop)),px(c*(1+E.SG.target))];}),'لا توجد إشارات جديدة.'),
+const R={stop:'وقف الخسارة',target:'بلغت الهدف',time:'انتهاء 60 جلسة',lost:'توقف التداول، خصم 20%'};
+// signals, open trades and result so far of one paper trial
+function trialView(sb,id){
+  const i=S.st.dates.length-1,T=sb.trades,g=E.surgeStats(sb),pend=T.filter(t=>t.st==='pending'),open=T.filter(t=>t.st==='open'||t.st==='exit'),gain=t=>{const q=S.st.s[t.sym];return E.lastClose(q.C,i)/q.C[S.st.dates.indexOf(t.entry)]-1;};
+  return[h('h2',{},'إشارات آخر جلسة'),table(['السهم','الإغلاق','لا تدخل فوق','الوقف التقريبي','الهدف التقريبي'],pend.map(t=>{const c=S.st.s[t.sym].C[i];return[sym(t.sym),px(c),px(c*E.P.cap),px(c*(1-E.SG.stop)),px(c*(1+E.SG.target))];}),'لا توجد إشارات جديدة.'),
    pend.length?h('p',{class:'mut'},'الوقف والهدف النهائيان يُحسبان من سعر الدخول الفعلي.'):null,
    h('h2',{},'صفقات ورقية مفتوحة'),table(['السهم','الدخول','التغير','الجلسات','الحالة'],open.map(t=>[sym(t.sym),dt(t.entry),sg(gain(t)),nf(t.held),t.st==='exit'?'بيع عند الإغلاق القادم: '+R[t.reason]:'مفتوحة']),'لا توجد صفقات مفتوحة.'),
-   h('h2',{},'النتيجة حتى الآن'),h('div',{class:'card',id:'surge'},kv([['صفقات مغلقة',nf(g.n)],['بلغت 40%',g.n?pc(g.target/g.n,0):'—'],['ضربت الوقف',g.n?pc(g.stop/g.n,0):'—'],['متوسط الصفقة الصافي',g.n?sg(g.net):'—'],[`الزيادة فوق البنك ${pc(E.SG.bank,0)} سنويًا`,g.n?sg(g.over):'—']])),
-   table(['الإشارة','السهم','السبب','الصافي'],T.filter(t=>t.st==='closed').slice(-100).reverse().map(t=>[dt(t.signal),sym(t.sym),R[t.why],sg(t.net)]),'يبدأ السجل مع أول نشرة تضيفها.'),
+   h('h2',{},'النتيجة حتى الآن'),h('div',{class:'card',id},kv([['صفقات مغلقة',nf(g.n)],['بلغت 40%',g.n?pc(g.target/g.n,0):'—'],['ضربت الوقف',g.n?pc(g.stop/g.n,0):'—'],['متوسط الصفقة الصافي',g.n?sg(g.net):'—'],[`الزيادة فوق البنك ${pc(E.SG.bank,0)} سنويًا`,g.n?sg(g.over):'—']])),
+   table(['الإشارة','السهم','السبب','الصافي'],T.filter(t=>t.st==='closed').slice(-100).reverse().map(t=>[dt(t.signal),sym(t.sym),R[t.why],sg(t.net)]),'يبدأ السجل مع أول نشرة تضيفها.')];
+}
+function surge(){
+  return[h('h2',{},'تجربة أسهم الطفرات'),h('div',{class:'note'},'متابعة ورقية فقط، وليست توصية تنفيذ. لم تجتز القاعدة كل شروط الاختبار، ثم خسرت على أسعار 2010 إلى 2016 التي لم ترها من قبل: 136 صفقة بمتوسط \u2066-4.9%\u2069 للصفقة. لا تستخدم بها مالًا حقيقيًا. سجلها منفصل عن المحفظة الورقية ولا يستخدم أموالها.'),
+   h('p',{},'القاعدة: سهم ضمن أقوى 10% في 120 جلسة وقريب من قمته. البيع عند إغلاق أقل من سعر الدخول بـ10%، أو أعلى منه بـ40%، أو بعد 60 جلسة. التنفيذ عند إغلاق الجلسة التالية.'),
+   ...trialView(S.sg,'surge'),
    h('h2',{},'ماذا قال التاريخ؟'),table(['','2017 إلى 2022','2023 إلى 2026'],[['الصفقات','258','336'],['بلغت 40% قبل الوقف',pc(.229,0),pc(.241,0)],['ضربت الوقف',pc(.57,0),pc(.521,0)],['متوسط الصفقة الصافي',sg(.0407),sg(.0723)],['الزيادة فوق البنك',sg(.0157),sg(.0455)],['الحد الأدنى بثقة 95%',sg(-.0234),sg(.0142)],['الزيادة فوق السوق',sg(.0424),sg(.0169)],['الحد الأدنى بثقة 95%',sg(.0192),sg(-.0014,2)]]),
    h('ul',{},['الخسارة عند الوقف كانت 13.5% في المتوسط بعد التكلفة، لا 10%، لأن السعر قد يقفز تحت الوقف. أسوأ صفقة خسرت نحو 41%.','توقع سلاسل خسارة طويلة: وصلت تاريخيًا إلى 13 صفقة متتالية.',`لو وُزع رأس المال كله على 8 صفقات لكان العائد نحو 30% سنويًا من 2017، مع تراجع بلغ 35% وخسارة في 2018 و2019.`].map(x=>h('li',{},x)))].filter(Boolean);
 }
-const TABS={day:['قرار اليوم',day],book:['المحفظة الورقية',book],proof:['الأدلة',proof],upd:['التحديث',upd],surge:['تجربة الطفرات',surge]};
+function addNews(){
+  const {items,bad}=E.parseNotices($('news').value);if(!items.length&&!bad.length){msg=['bad','لم أجد إعلان نتائج في النص. افتح صفحة الإعلان، وحدد كل النص، وانسخه، ثم ألصقه هنا.'];return render();}
+  prev=JSON.parse(JSON.stringify(S));const r=E.addNotices(S.st,S.eg,items);save();
+  msg=[bad.length||!items.length?'bad':'good',`أضيف ${nf(r.added)} إعلان.`+(r.dup?` ${nf(r.dup)} موجود من قبل.`:'')+(r.late?` ${nf(r.late)} نُشر قبل آخر جلسة محفوظة، فيدخل في الترتيب فقط ولا يفتح صفقة.`:'')+(bad.length?` تعذرت قراءة ${nf(bad.length)}: ${bad.map(b=>b.name.trim()+' (ينقص '+b.miss.join('، ')+')').join('؛ ')}.`:'')];render();
+}
+function earn(){
+  const last=S.st.dates.at(-1),ev=E.earnEvents(S.eg.nt),day=Date.parse(last)/864e5+1,n=ev.filter(x=>x.d<day&&x.d>=day-E.EG.days).length,ctl=E.surgeStats(S.eg.b),act=E.surgeStats(S.eg.a),key=x=>x.sym+x.pub+x.end,em=new Map(ev.map(x=>[key(x),x]));
+  const state=x=>{const e=em.get(key(x));return!e?'خارج الترتيب':e.top===null?'قبل اكتمال 60 إعلانًا':e.top?'ضمن أعلى 30%':'أقل من أعلى 30%';};
+  return[h('h2',{},'متابعة قاعدة الأرباح'),h('div',{class:'note bad'},'للمراقبة فقط، وليست توصية بالشراء أو البيع. القاعدة لم تجتز شروط الاختبار، فلا تستخدم بها مالًا حقيقيًا. سجلها منفصل ولا يمس المحفظة الورقية ولا تجربة الطفرات.'),
+   h('p',{},'القاعدة كما اختُبرت دون تغيير: شركة نمت أرباحها ضمن أعلى 30% من إعلانات آخر 120 يومًا، وسهمها أقوى من نصف السوق وفوق متوسط 50 جلسة. البيع عند خسارة 10%، أو ربح 40%، أو بعد 60 جلسة.'),
+   h('h2',{},'أضف إعلانات النتائج'),h('p',{},'في ',h('a',{href:'https://www.egx.com.eg/ar/NewsSearch.aspx',target:'_blank',rel:'noopener'},'صفحة أخبار البورصة'),' اختر قسم «النتائج المالية»، وافتح كل إعلان جديد، ثم حدد كل النص وانسخه وألصقه هنا. يمكنك لصق عدة إعلانات معًا. أضف كل الإعلانات، الرابح منها والخاسر، قبل إضافة نشرة الجلسة.'),
+   h('textarea',{id:'news','aria-label':'نص إعلانات النتائج',placeholder:'ألصق نص الإعلانات هنا'}),h('div',{class:'row'},h('button',{class:'act',id:'addnews',on:{click:addNews}},'أضف الإعلانات')),
+   h('div',{class:'card',id:'earncount'},kv([['إعلانات محفوظة',nf(S.eg.nt.length)],['صالحة للترتيب في آخر 120 يومًا',`${nf(n)} من ${E.EG.min}`]]),h('p',{class:'mut'},n<E.EG.min?'لا تصدر إشارات قبل اكتمال 60 إعلانًا صالحًا. في السنوات السابقة كان ذلك يكتمل أواخر فبراير لمن يبدأ في يناير.':'اكتمل الحد الأدنى. تظهر الإشارات مع كل نشرة جديدة.')),
+   ...trialView(S.eg.a,'earnres'),
+   h('p',{class:'mut'},'للمقارنة: أسهم بالقوة نفسها ونمو أرباح أقل. ',ctl.n?h('span',{},`${nf(ctl.n)} صفقة مغلقة بمتوسط `,sg(ctl.net),act.n?[' مقابل ',sg(act.net),' للقاعدة.']:'.'):'لا صفقات مغلقة بعد.'),
+   h('h2',{},'آخر الإعلانات المضافة'),table(['النشر','السهم','نهاية الفترة','نمو الربح','الترتيب'],[...S.eg.nt].sort((a,b)=>b.pub.localeCompare(a.pub)).slice(0,60).map(x=>[dt(x.pub),S.st.s[x.sym]?sym(x.sym):h('bdi',{},x.sym),dt(x.end),x.np>0&&x.cmp>0?sg(x.np/x.cmp-1,0):'خسارة في إحدى الفترتين',state(x)]),'لم تضف إعلانات بعد.'),
+   h('h2',{},'ماذا قال التاريخ؟'),table(['','2022 إلى 2026'],[['الصفقات','217'],['بلغت 40%',pc(.217,0)],['ضربت الوقف',pc(.406,0)],['متوسط الصفقة الصافي',sg(.086)],['الزيادة فوق البنك',sg(.052)],['الزيادة فوق السوق',sg(.024)],['الزيادة فوق أسهم بالقوة نفسها',sg(.028)]]),
+   h('p',{class:'mut'},'الزيادة فوق الأسهم المماثلة قد تكون صدفة، وتأخرت القاعدة عن السوق في 2024 و2026. التاريخ المتاح يبدأ في 2022 وينقصه ما شُطب من الأسهم.')].filter(Boolean);
+}
+const TABS={day:['قرار اليوم',day],book:['المحفظة الورقية',book],proof:['الأدلة',proof],upd:['التحديث',upd],surge:['تجربة الطفرات',surge],earn:['متابعة الأرباح',earn]};
 function render(){
   const last=S.st.dates.at(-1),late=E.gap(last,new Date(Date.now()+864e5).toISOString().slice(0,10)).length;
   $('asof').textContent=`آخر جلسة: ${dt(last)}`;$('nav').replaceChildren(...Object.entries(TABS).map(([k,v])=>h('button',{role:'tab','aria-selected':String(k===tab),on:{click:()=>{tab=k;msg=null;render();}}},v[0])));

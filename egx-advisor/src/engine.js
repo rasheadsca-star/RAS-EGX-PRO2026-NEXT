@@ -155,7 +155,7 @@
     return rows.filter(r => r.ok && rank(r.ret) >= SG.top - 1e-12).sort((a, b) => b.adv - a.adv);
   }
   const newSurge = () => ({ start: null, trades: [] });
-  function surgeStep(st, sb, i = st.dates.length - 1) {
+  function surgeStep(st, sb, i = st.dates.length - 1, picks = surgeScan(st, i)) {
     const d = st.dates[i], side = SG.fee / 2; if (!sb.start) sb.start = d;
     const end = (t, px, why) => { t.st = 'closed'; t.exit = d; t.why = why; t.gross = px / st.s[t.sym].C[at(st, t.entry)] - 1; t.net = net(t.gross, side); };
     for (const t of sb.trades) {
@@ -171,12 +171,60 @@
       }
     }
     const busy = new Set(sb.trades.filter(active).map(t => t.sym));
-    for (const r of surgeScan(st, i)) if (!busy.has(r.sym)) sb.trades.push({ sym: r.sym, signal: d, st: 'pending', adv: r.adv });
+    for (const r of picks) if (!busy.has(r.sym)) sb.trades.push({ sym: r.sym, signal: d, st: 'pending', adv: r.adv, ...(r.g !== undefined && { g: r.g, cut: r.cut, pub: r.pub }) });
   }
   function surgeStats(sb) {
     const c = sb.trades.filter(t => t.st === 'closed'), n = c.length, k = w => c.filter(t => t.why === w).length, mean = f => n ? c.reduce((a, t) => a + f(t), 0) / n : null;
     const x = n ? clustered(c.map(t => [t.signal.slice(0, 7), t.net - (Math.pow(1 + SG.bank, t.held / 242) - 1)])) : null;
     return { n, target: k('target'), stop: k('stop'), time: k('time'), net: mean(t => t.net), over: x && x.mean, lo: x && x.lo };
+  }
+
+  /* Earnings watch (PROTOCOL_P6.md, E1). Official results notices are pasted by the user and stay in the browser; none ship with the app. */
+  const EG = { days: 120, min: 60, top: 0.7, lag: 150, lengths: [[85, 96], [178, 186], [268, 278], [360, 372]] };
+  const dn = x => Date.parse(x) / 864e5;
+  // Reads any number of EGX results notices (Arabic or English page text). A notice runs from its company-name line to its source line.
+  function parseNotices(text) {
+    const t = String(text).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\u064b-\u0652]/g, '').replace(/\u00a0/g, ' ').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/：/g, ':');
+    const iso = x => { const [d, m, y] = x.split('/').map(Number), z = new Date(Date.UTC(y, m - 1, d)); return z.getUTCDate() === d && z.getUTCMonth() === m - 1 ? z.toISOString().slice(0, 10) : null; };
+    const at = [...t.matchAll(/(?:Company Name|(?:العنوان\s*:\s*)?اسم (?:الشركة|البنك))\s*:/g)].map(m => m.index), items = [], bad = [];
+    at.forEach((a, k) => {
+      const head = t.slice(k ? at[k - 1] : 0, a).split(/(?:Source|المصدر)\s*:/).pop(), body = t.slice(a, k + 1 < at.length ? at[k + 1] : t.length).split(/(?:Source|المصدر)\s*:/)[0];
+      const ric = /(?<![A-Z0-9])([A-Z0-9]{2,8})\.CA(?![A-Za-z])/g, sy = [...head.matchAll(ric)].pop() || [...body.matchAll(ric)].pop(), pd = head.match(/(\d{1,2}\/\d{1,2}\/\d{4})\s*$/);
+      const D = '(\\d{1,2}\\/\\d{1,2}\\/\\d{4})', per = [...body.matchAll(new RegExp('(?:from|من)\\s*:?\\s*' + D + '\\s*(?:to|ا*لي|حتي)\\s*:?\\s*' + D, 'gi'))];
+      const num = '\\s*:?\\s*\\(?\\s*(-?[\\d,]+(?:\\.\\d+)?)', val = m => m && parseFloat(m[2].replace(/,/g, '')) * (/loss|خسا/i.test(m[1]) ? -1 : 1), W = 'صافي\\s+(الربح|الخسارة|الخسائر|الارباح|ربح|خسارة)';
+      const mn = body.match(new RegExp('Net\\s+(Profit|Loss)\\w*' + num, 'i')) || body.match(new RegExp(W + num)), mc = body.match(new RegExp('Net\\s+Comparative\\s+(Profit|Loss)\\w*' + num, 'i')) || body.match(new RegExp(W + '\\s+[^\\d:]*المقارن[ةه]' + num));
+      // the period is the last range before each figure: some notices quote another period earlier in the text
+      const np = val(mn), cp = val(mc), p1 = mn && per.filter(x => x.index < mn.index).pop(), p2 = mn && mc && per.filter(x => x.index > mn.index && x.index < mc.index).pop();
+      const o = { sym: sy && sy[1], pub: pd && iso(pd[1]), start: p1 && iso(p1[1]), end: p1 && iso(p1[2]), cstart: p2 && iso(p2[1]), cend: p2 && iso(p2[2]), np, cmp: cp, cons: !/Standalone|Un-?consolidated|Non-?consolidated|غير المجمع|المستقل/i.test(body.split(/Net|صافي/)[0]) && /consolidated|المجمع/i.test(body) };
+      const miss = [['sym', 'رمز السهم'], ['pub', 'تاريخ النشر'], ['end', 'الفترة'], ['cend', 'فترة المقارنة'], ['np', 'صافي الربح'], ['cmp', 'ربح المقارنة']].filter(([f]) => o[f] === null || o[f] === undefined || Number.isNaN(o[f])).map(x => x[1]);
+      if (miss.length) bad.push({ name: (body.match(/:\s*([^\n]{2,60})/) || [])[1] || '—', miss }); else items.push(o);
+    });
+    return { items, bad };
+  }
+  // First notice per company and period (same day: consolidated wins), both profits above zero, growth ranked against strictly earlier days
+  function earnEvents(list) {
+    const len = x => dn(x.end) - dn(x.start) + 1, yr = (a, b) => dn(a) - dn(b) >= 364 && dn(a) - dn(b) <= 367, seen = new Set();
+    const ev = list.filter(x => { const l = len(x), g = dn(x.pub) - dn(x.end); return EG.lengths.some(([a, b]) => l >= a && l <= b) && yr(x.start, x.cstart) && yr(x.end, x.cend) && g >= 1 && g <= EG.lag; })
+      .sort((a, b) => a.pub.localeCompare(b.pub) || b.cons - a.cons).filter(x => { const k = x.sym + x.end; if (seen.has(k)) return false; seen.add(k); return x.np > 0 && x.cmp > 0; }).map(x => ({ ...x, g: x.np / x.cmp - 1, d: dn(x.pub) }));
+    for (const e of ev) { const w = ev.filter(x => x.d < e.d && x.d >= e.d - EG.days).map(x => x.g).sort((a, b) => a - b), n = w.length; e.n = n; if (n < EG.min) { e.top = null; continue; } const p = (n - 1) * EG.top, f = Math.floor(p); e.cut = w[f] + (p - f) * ((w[f + 1] ?? w[f]) - w[f]); e.top = e.g >= e.cut; }
+    return ev;
+  }
+  // Stocks whose first session after publication is session i. kind true: high growth (the rule); false: other growth (comparison only)
+  function earnScan(st, list, i = st.dates.length - 1, kind = true, ev = null) {
+    if (i < SG.look) return [];
+    const hit = new Map(); for (const e of ev || earnEvents(list)) if (e.top === kind && e.pub >= st.dates[i - 1] && e.pub < st.dates[i]) hit.set(e.sym, e);
+    if (!hit.size) return [];
+    const rows = []; for (const s of Object.keys(st.s)) { const q = st.s[s], m = metrics(q, i); if (!m.traded || m.adv === null || m.adv < SG.minValue || m.closes70 < 60 || m.jump) continue; const b = filled(q.C, i - SG.look); if (b !== null) rows.push({ sym: s, adv: m.adv, ret: q.C[i] / b - 1, up: m.ma50 !== null && q.C[i] > m.ma50 }); }
+    const md = median(rows.map(r => r.ret));
+    return rows.filter(r => hit.has(r.sym) && r.up && r.ret > md).sort((a, b) => b.adv - a.adv).map(r => { const e = hit.get(r.sym); return { sym: r.sym, adv: r.adv, g: e.g, cut: e.cut, pub: e.pub }; });
+  }
+  const newEarn = d => ({ start: d, nt: [], a: newSurge(), b: newSurge() });
+  function earnStep(st, eg, i = st.dates.length - 1, ev = earnEvents(eg.nt)) { surgeStep(st, eg.a, i, earnScan(st, null, i, true, ev)); surgeStep(st, eg.b, i, earnScan(st, null, i, false, ev)); }
+  // Adds notices once. late: its decision session is already in the app, so it can only count in the ranking, never as a trade
+  function addNotices(st, eg, items) {
+    const key = x => [x.sym, x.pub, x.end, x.cons, x.np].join('|'), have = new Set(eg.nt.map(key)), last = st.dates[st.dates.length - 1], r = { added: 0, dup: 0, late: 0 };
+    for (const x of items) { if (have.has(key(x))) { r.dup++; continue; } have.add(key(x)); const late = x.pub < last; eg.nt.push({ ...x, late }); r.added++; if (late) r.late++; }
+    return r;
   }
 
   function size(st, bk, sym, px, stop, eq) {
@@ -226,5 +274,5 @@
   function gap(a, b) { // Sunday-to-Thursday dates strictly between two sessions
     const o = []; for (let t = Date.parse(a) + 864e5; t < Date.parse(b); t += 864e5) { const w = new Date(t).getUTCDay(); if (w !== 5 && w !== 6) o.push(new Date(t).toISOString().slice(0, 10)); } return o;
   }
-  return { P, net, scan, step, newBook, equity, ingest, metrics, channel, size, active, gap, lastClose, market, clustered, gate, GO, SG, surgeScan, surgeStep, surgeStats, newSurge };
+  return { P, net, scan, step, newBook, equity, ingest, metrics, channel, size, active, gap, lastClose, market, clustered, gate, GO, SG, surgeScan, surgeStep, surgeStats, newSurge, EG, parseNotices, earnEvents, earnScan, earnStep, newEarn, addNotices };
 });

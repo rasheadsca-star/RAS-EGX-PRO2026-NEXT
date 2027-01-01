@@ -20,3 +20,7 @@ Verdict under PROTOCOL_P6.md: **fails.** It misses the matched-control condition
 - Checks: every signal comes after the publication day. Where a company's own notice from a year earlier exists, the comparative is within 5% of it in 91% of 1,952 cases.
 - Limits: 2022-2026 prices were seen by earlier variants, long-delisted stocks are missing, and the notices come from a third-party copy.
 - GPT edited the conditions, agreed with the verdict and did not recompute it. Its main objection: profit growth is not shown to add anything to price strength.
+
+## Paper follow-up
+
+Started in the app on 2027-01-01, rule unchanged, observation only. The list of notices starts empty, as it did in the test at the start of 2022, so the first signals are expected around late February 2027 if every notice is entered. The follow-up sets no condition for real money.

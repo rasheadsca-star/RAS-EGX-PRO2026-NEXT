@@ -9,4 +9,6 @@ One offline Arabic HTML file: daily decision, position size, exit level, paper p
 
 Surge trial: `PROTOCOL_P2.md`, `RESULTS_P2.md`, and `research/surge*.py`. It runs in its own tab as a paper log, apart from the main book. `node test/surge_parity.cjs <EGX_WORK>` compares it with the study.
 
+Earnings watch: `PROTOCOL_P6.md`, `RESULTS_P6.md` (not passed). It follows rule E1 unchanged, in its own tab and log, for observation only. The user pastes new official results notices from the EGX site; they stay in the browser. Ranking starts from an empty list, so signals wait for 60 usable notices within 120 days. Nothing from the files used in the test is shipped. A notice added after its session's bulletin counts in the ranking but never opens a trade. A second log follows equally strong stocks with lower growth. `node test/earn_parity.cjs <EGX_WORK>` compares it with the study: all 217 trades give the same net result from both the English and the Arabic notices; one halted stock has a different write-off date.
+
 The price database, exported state and built HTML hold prices and must not be committed: this repository is public.
